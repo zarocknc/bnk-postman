@@ -1,0 +1,1178 @@
+{
+  "info": {
+    "_postman_id": "b1a2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "BNK Full E2E (Partes I-III)",
+    "description": "Coleccion completa del sistema bancario BNK verificada E2E el 2026-08-17.\n\nOrden recomendado:\n1) 0-Auth: Register + Login (guarda {{token}} automaticamente)\n2) 1-Clients en adelante: los requests de creacion guardan los IDs en variables de coleccion.\n\nbaseUrl = API Gateway (JWT requerido). authUrl = auth-service directo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "authUrl", "value": "http://localhost:9001" },
+    { "key": "token", "value": "" },
+    { "key": "clientId", "value": "" },
+    { "key": "clientId2", "value": "" },
+    { "key": "accountId", "value": "" },
+    { "key": "accountId2", "value": "" },
+    { "key": "creditId", "value": "" },
+    { "key": "cardId", "value": "" },
+    { "key": "debitCardId", "value": "" },
+    { "key": "walletId", "value": "" },
+    { "key": "walletId2", "value": "" },
+    { "key": "phone1", "value": "999000111" },
+    { "key": "phone2", "value": "999000222" }
+  ],
+  "item": [
+    {
+      "name": "0-Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"postman\",\n  \"email\": \"postman@bnk.com\",\n  \"password\": \"Postman1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/register",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Registra un usuario (201). Solo la primera vez; luego da conflicto."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set(\"token\", json.accessToken);",
+                  "console.log(\"token guardado en {{token}}\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "none" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"postman\",\n  \"password\": \"Postman1!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/login",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Devuelve accessToken (HS512) + refreshToken. Guarda {{token}} automaticamente."
+          }
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"<pegar refreshToken del login>\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{authUrl}}/auth/refresh",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Validate",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "GET",
+            "url": {
+              "raw": "{{authUrl}}/auth/validate?token={{token}}",
+              "host": ["{{authUrl}}"],
+              "path": ["auth", "validate"],
+              "query": [
+                { "key": "token", "value": "{{token}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1-Clients",
+      "item": [
+        {
+          "name": "Create client (PERSONAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"clientId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"profile\": \"STANDARD\",\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345699\",\n  \"name\": \"Postman User\",\n  \"email\": \"pm@bnk.com\",\n  \"phone\": \"999000111\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients"]
+            },
+            "description": "NOTE: 'phone' es requerido en la practica. Guarda {{clientId}}."
+          }
+        },
+        {
+          "name": "Create client 2 (EMPRESARIAL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"clientId2\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EMPRESARIAL\",\n  \"profile\": \"STANDARD\",\n  \"documentType\": \"RUC\",\n  \"documentNumber\": \"87654399\",\n  \"name\": \"Postman Corp\",\n  \"email\": \"corp@bnk.com\",\n  \"phone\": \"999000222\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients"]
+            },
+            "description": "Guarda {{clientId2}}."
+          }
+        },
+        {
+          "name": "FindAll (cache Redis)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients"]
+            },
+            "description": "Cache-aside Redis: bnk:clients:all / bnk:clients:{id}."
+          }
+        },
+        {
+          "name": "FindById",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients", "{{clientId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"profile\": \"STANDARD\",\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345699\",\n  \"name\": \"Postman User Editado\",\n  \"email\": \"pm@bnk.com\",\n  \"phone\": \"999000111\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients", "{{clientId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{clientId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["clients", "{{clientId2}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2-Accounts",
+      "item": [
+        {
+          "name": "Create account CORRIENTE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accountId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"type\": \"CORRIENTE\",\n  \"openingMinAmount\": 0,\n  \"maintenanceCommission\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts"]
+            },
+            "description": "Guarda {{accountId}}. Emite bnk.account.created (Kafka)."
+          }
+        },
+        {
+          "name": "Create account AHORRO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accountId2\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"type\": \"AHORRO\",\n  \"openingMinAmount\": 0,\n  \"maxMovementsSinComision\": 3,\n  \"commissionPerExtra\": 2,\n  \"monthlyMovementsLimit\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts"]
+            },
+            "description": "Guarda {{accountId2}}. Con comision por movimientos extra (Parte II)."
+          }
+        },
+        {
+          "name": "Create VIP (AHORRO + tarjeta requerida)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"clientProfile\": \"VIP\",\n  \"type\": \"AHORRO\",\n  \"openingMinAmount\": 0,\n  \"minDailyAvgRequired\": 500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts"]
+            },
+            "description": "400 si el cliente no tiene tarjeta de credito (validado via WebClient contra creditcard-service)."
+          }
+        },
+        {
+          "name": "FindAll (?clientId)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/accounts?clientId={{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts"],
+              "query": [
+                { "key": "clientId", "value": "{{clientId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FindById (+saldo)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{accountId}}"]
+            },
+            "description": "Consulta de saldo disponible (Parte I)."
+          }
+        },
+        {
+          "name": "Update saldo (interno)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newBalance\": 100\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId2}}/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{accountId2}}", "balance"]
+            },
+            "description": "Usado por transaction-service. Campo: newBalance (NO balance)."
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"type\": \"CORRIENTE\",\n  \"openingMinAmount\": 0,\n  \"maintenanceCommission\": 6\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{accountId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{accountId2}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3-Transactions",
+      "item": [
+        {
+          "name": "DEPOSIT 500",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DEPOSIT\",\n  \"accountId\": \"{{accountId}}\",\n  \"clientId\": \"{{clientId}}\",\n  \"amount\": 500,\n  \"description\": \"deposito inicial\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "Acredita en account-service via PUT /accounts/{id}/balance."
+          }
+        },
+        {
+          "name": "WITHDRAW 100",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"WITHDRAW\",\n  \"accountId\": \"{{accountId}}\",\n  \"clientId\": \"{{clientId}}\",\n  \"amount\": 100,\n  \"description\": \"retiro cajero\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "400 Insufficient balance si no hay saldo."
+          }
+        },
+        {
+          "name": "Transferencia a terceros",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toAccountId\": \"{{accountId2}}\",\n  \"amount\": 50\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions/transfer",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "transfer"]
+            },
+            "description": "Genera TRANSFER_OUT + TRANSFER_IN (mismo cliente o terceros del mismo banco)."
+          }
+        },
+        {
+          "name": "Pago credito propio",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"clientId\": \"{{clientId}}\",\n  \"creditId\": \"{{creditId}}\",\n  \"amount\": 100\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions/credit-payment",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "credit-payment"]
+            },
+            "description": "Debita la cuenta y abona al credito (PAYMENT)."
+          }
+        },
+        {
+          "name": "Pago credito de TERCEROS (Parte III)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId2}}\",\n  \"clientId\": \"{{clientId2}}\",\n  \"creditId\": \"{{creditId}}\",\n  \"amount\": 30\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions/credit-payment",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "credit-payment"]
+            },
+            "description": "cliente2 paga el credito de cliente1. Requiere saldo en accountId2."
+          }
+        },
+        {
+          "name": "FindAll (filtros)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/transactions?accountId={{accountId}}&sort=date,desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"],
+              "query": [
+                { "key": "accountId", "value": "{{accountId}}", "description": "o clientId / cardId / productId" },
+                { "key": "from", "value": "2026-08-01T00:00:00", "disabled": true, "description": "LocalDateTime ISO" },
+                { "key": "to", "value": "2026-08-31T23:59:59", "disabled": true, "description": "LocalDateTime ISO" },
+                { "key": "sort", "value": "date,desc" },
+                { "key": "size", "value": "10", "disabled": true }
+              ]
+            },
+            "description": "Movimientos de un producto bancario (Parte I). from/to son datetime completos, no solo fecha."
+          }
+        },
+        {
+          "name": "FindById",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/transactions/ID_TRANSACCION",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "ID_TRANSACCION"]
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/transactions/ID_TRANSACCION",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "ID_TRANSACCION"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4-Credits",
+      "item": [
+        {
+          "name": "Create credit PERSONAL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"creditId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"clientType\": \"PERSONAL\",\n  \"type\": \"PERSONAL\",\n  \"amount\": 5000,\n  \"dueDate\": \"2026-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/credits",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits"]
+            },
+            "description": "Guarda {{creditId}}. Un PERSONAL ya existente para el mismo cliente -> rechazo de regla de negocio."
+          }
+        },
+        {
+          "name": "Create credit EMPRESARIAL",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId2}}\",\n  \"clientType\": \"EMPRESARIAL\",\n  \"type\": \"EMPRESARIAL\",\n  \"amount\": 20000,\n  \"dueDate\": \"2027-06-30\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/credits",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits"]
+            },
+            "description": "EMPRESARIAL permite multiples creditos por empresa."
+          }
+        },
+        {
+          "name": "FindAll (?clientId)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/credits?clientId={{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits"],
+              "query": [
+                { "key": "clientId", "value": "{{clientId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FindById",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/credits/{{creditId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits", "{{creditId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update saldo (interno)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 4500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/credits/{{creditId}}/balance",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits", "{{creditId}}", "balance"]
+            },
+            "description": "Usado por transaction-service al registrar pagos."
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"amount\": 5000,\n  \"dueDate\": \"2027-03-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/credits/{{creditId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits", "{{creditId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/credits/{{creditId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["credits", "{{creditId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5-CreditCards",
+      "item": [
+        {
+          "name": "Create card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"cardId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"type\": \"PERSONAL\",\n  \"limit\": 1000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/creditcards",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards"]
+            },
+            "description": "Guarda {{cardId}}. Necesaria para crear cuenta VIP/PYME."
+          }
+        },
+        {
+          "name": "Consume 200",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200,\n  \"description\": \"compra online\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/creditcards/{{cardId}}/consume",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards", "{{cardId}}", "consume"]
+            },
+            "description": "Carga consumo contra el limite (400 si excede el available)."
+          }
+        },
+        {
+          "name": "Pay 50",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/creditcards/{{cardId}}/pay",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards", "{{cardId}}", "pay"]
+            }
+          }
+        },
+        {
+          "name": "FindAll (?clientId)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/creditcards?clientId={{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards"],
+              "query": [
+                { "key": "clientId", "value": "{{clientId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FindById (+saldo disponible)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/creditcards/{{cardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards", "{{cardId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"type\": \"PERSONAL\",\n  \"limit\": 1500\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/creditcards/{{cardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards", "{{cardId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/creditcards/{{cardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["creditcards", "{{cardId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6-DebitCards",
+      "item": [
+        {
+          "name": "Create debit card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"debitCardId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"linkedAccountId\": \"{{accountId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards"]
+            },
+            "description": "Guarda {{debitCardId}}. La cuenta debe existir (read-model via bnk.account.created)."
+          }
+        },
+        {
+          "name": "Movement DEBIT 30 (Kafka)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 30,\n  \"type\": \"DEBIT\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}/movements",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}", "movements"]
+            },
+            "description": "Publica bnk.debitcard.movement -> account-service debita la cuenta vinculada (asyncrono: esperar ~2s y consultar saldo)."
+          }
+        },
+        {
+          "name": "Movement CREDIT 10 (Kafka)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10,\n  \"type\": \"CREDIT\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}/movements",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}", "movements"]
+            }
+          }
+        },
+        {
+          "name": "List movements",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}/movements",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}", "movements"]
+            }
+          }
+        },
+        {
+          "name": "FindAll (?clientId)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards?clientId={{clientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards"],
+              "query": [
+                { "key": "clientId", "value": "{{clientId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FindById",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update state",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"state\": \"BLOCKED\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}"]
+            },
+            "description": "CardState: ACTIVE | BLOCKED"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/debit-cards/{{debitCardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["debit-cards", "{{debitCardId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7-Yanki",
+      "item": [
+        {
+          "name": "Enroll wallet 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"walletId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345699\",\n  \"phoneNumber\": \"{{phone1}}\",\n  \"imei\": \"IMEI-001\",\n  \"email\": \"pm@bnk.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/yanki/enroll",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "enroll"]
+            },
+            "description": "Guarda {{walletId}}. No requiere ser cliente del banco."
+          }
+        },
+        {
+          "name": "Enroll wallet 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"walletId2\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"87654399\",\n  \"phoneNumber\": \"{{phone2}}\",\n  \"imei\": \"IMEI-002\",\n  \"email\": \"corp@bnk.com\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/yanki/enroll",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "enroll"]
+            },
+            "description": "Guarda {{walletId2}}."
+          }
+        },
+        {
+          "name": "Link debit card (wallet 1)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debitCardId\": \"{{debitCardId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/yanki/wallets/{{walletId}}/link-debit-card",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "wallets", "{{walletId}}", "link-debit-card"]
+            },
+            "description": "El saldo del monedero pasa a liquidarse contra la cuenta principal de la tarjeta."
+          }
+        },
+        {
+          "name": "Transfer 20 (Kafka settlement)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromPhone\": \"{{phone1}}\",\n  \"toPhone\": \"{{phone2}}\",\n  \"amount\": 20\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/yanki/transfer",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "transfer"]
+            },
+            "description": "Origen linkeado -> debita la CUENTA via Kafka. Destino no linkeado -> acredita el WALLET. Verificar despues: GET /accounts/{{accountId}} y GET /yanki/wallets/{{walletId2}}."
+          }
+        },
+        {
+          "name": "Get wallet by phone",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/yanki/wallets?phoneNumber={{phone2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "wallets"],
+              "query": [
+                { "key": "phoneNumber", "value": "{{phone2}}", "description": "requerido" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get wallet by id",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/yanki/wallets/{{walletId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "wallets", "{{walletId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update state",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"state\": \"ACTIVE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/yanki/wallets/{{walletId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "wallets", "{{walletId2}}"]
+            },
+            "description": "WalletState: ACTIVE | BLOCKED"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/yanki/wallets/{{walletId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["yanki", "wallets", "{{walletId2}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8-Reports",
+      "item": [
+        {
+          "name": "Balances por cliente",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reports/{{clientId}}/balances",
+              "host": ["{{baseUrl}}"],
+              "path": ["reports", "{{clientId}}", "balances"]
+            },
+            "description": "Saldos de todas las cuentas, creditos y tarjetas del cliente."
+          }
+        },
+        {
+          "name": "Movimientos por producto",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reports/{{clientId}}/movements?productId={{accountId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["reports", "{{clientId}}", "movements"],
+              "query": [
+                { "key": "productId", "value": "{{accountId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reporte por producto y rango",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reports?productId={{accountId}}&from=2026-08-01&to=2026-08-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["reports"],
+              "query": [
+                { "key": "productId", "value": "{{accountId}}" },
+                { "key": "from", "value": "2026-08-01", "description": "LocalDate ISO" },
+                { "key": "to", "value": "2026-08-31", "description": "LocalDate ISO" }
+              ]
+            },
+            "description": "Totales por dia, por tipo y comisiones (Parte II)."
+          }
+        },
+        {
+          "name": "Ultimos 10 movimientos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/reports/{{clientId}}/last-movements?cardId={{cardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["reports", "{{clientId}}", "last-movements"],
+              "query": [
+                { "key": "cardId", "value": "{{cardId}}", "description": "requerido" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9-Infra",
+      "item": [
+        {
+          "name": "Eureka dashboard",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8761",
+              "path": ["eureka", "apps"]
+            },
+            "description": "Servicios registrados en Eureka (tambien http://localhost:8761 para el panel HTML)."
+          }
+        },
+        {
+          "name": "Config server",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:8888/bnk-account-service/default",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8888",
+              "path": ["bnk-account-service", "default"]
+            },
+            "description": "Configuracion native de bnk-account-service."
+          }
+        },
+        {
+          "name": "Gateway health",
+          "request": {
+            "auth": { "type": "none" },
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:8080/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["actuator", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
