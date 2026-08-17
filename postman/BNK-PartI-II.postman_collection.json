@@ -1,0 +1,1105 @@
+{
+  "info": {
+    "_postman_id": "bnk-parti-ii-collection-001",
+    "name": "BNK Part I-II",
+    "description": "Postman collection for BNK microservices — Parts I & II. Includes Clients, Accounts, Credits, CreditCards, Transactions, and Reports. All requests go through the API Gateway ({{base_url}}). Auth token auto-captured on login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Clients",
+      "description": "CRUD operations for bank clients (bnk-client-service :8081)",
+      "item": [
+        {
+          "name": "Create Client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clients",
+              "host": ["{{base_url}}"],
+              "path": ["clients"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"profile\": \"STANDARD\",\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345678\",\n  \"name\": \"Juan Perez\",\n  \"email\": \"juan.perez@example.com\",\n  \"phone\": \"+51999999999\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"client_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Clients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/clients",
+              "host": ["{{base_url}}"],
+              "path": ["clients"]
+            }
+          }
+        },
+        {
+          "name": "Get Client By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/clients/{{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clients", "{{client_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Client",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clients/{{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clients", "{{client_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"profile\": \"VIP\",\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345678\",\n  \"name\": \"Juan Perez Updated\",\n  \"email\": \"juan.perez.updated@example.com\",\n  \"phone\": \"+51988888888\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Client",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/clients/{{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clients", "{{client_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "description": "CRUD + balance update for bank accounts (bnk-account-service :8082). Supports AHORRO, CORRIENTE, PLAZO_FIJO with commission rules.",
+      "item": [
+        {
+          "name": "Create Account (AHORRO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"STANDARD\",\n  \"type\": \"AHORRO\",\n  \"openingMinAmount\": 500.00,\n  \"maxMovementsSinComision\": 6,\n  \"commissionPerExtra\": 2.50,\n  \"monthlyMovementsLimit\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"account_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Account (CORRIENTE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"STANDARD\",\n  \"type\": \"CORRIENTE\",\n  \"openingMinAmount\": 0,\n  \"maxMovementsSinComision\": 10,\n  \"commissionPerExtra\": 1.00,\n  \"maintenanceCommission\": 15.00\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"account_id\") || pm.environment.get(\"account_id\") === \"\") {",
+                  "  pm.environment.set(\"account_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Account (PLAZO_FIJO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"STANDARD\",\n  \"type\": \"PLAZO_FIJO\",\n  \"openingMinAmount\": 10000.00,\n  \"allowedMovementDay\": 15,\n  \"maxMovementsSinComision\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"account_id\") || pm.environment.get(\"account_id\") === \"\") {",
+                  "  pm.environment.set(\"account_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create VIP Account (AHORRO VIP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"VIP\",\n  \"type\": \"AHORRO\",\n  \"openingMinAmount\": 50000.00,\n  \"maxMovementsSinComision\": 999,\n  \"commissionPerExtra\": 0,\n  \"monthlyMovementsLimit\": 999,\n  \"minDailyAvgRequired\": 10000.00\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"account_id\") || pm.environment.get(\"account_id\") === \"\") {",
+                  "  pm.environment.set(\"account_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create PYME Account (CORRIENTE PYME)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"PYME\",\n  \"type\": \"CORRIENTE\",\n  \"openingMinAmount\": 0,\n  \"maxMovementsSinComision\": 999,\n  \"commissionPerExtra\": 0,\n  \"maintenanceCommission\": 0,\n  \"holderIds\": [\"{{client_id}}\"],\n  \"signerIds\": [\"{{client_id}}\"]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"account_id\") || pm.environment.get(\"account_id\") === \"\") {",
+                  "  pm.environment.set(\"account_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            }
+          }
+        },
+        {
+          "name": "List Accounts By Client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/accounts?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Account By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/accounts/{{account_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["accounts", "{{account_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Account",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts/{{account_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["accounts", "{{account_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientProfile\": \"STANDARD\",\n  \"type\": \"AHORRO\",\n  \"openingMinAmount\": 500.00,\n  \"maxMovementsSinComision\": 8,\n  \"commissionPerExtra\": 3.00,\n  \"monthlyMovementsLimit\": 15\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Balance (internal)",
+          "description": "Used by transaction-service. Updates account balance directly.",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/accounts/{{account_id}}/balance",
+              "host": ["{{base_url}}"],
+              "path": ["accounts", "{{account_id}}", "balance"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newBalance\": 1500.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Account",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/accounts/{{account_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["accounts", "{{account_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Credits",
+      "description": "CRUD + payment for credits (bnk-credit-service :8083). Validates 1 PERSONAL / N EMPRESARIAL eligibility.",
+      "item": [
+        {
+          "name": "Create Credit (PERSONAL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/credits",
+              "host": ["{{base_url}}"],
+              "path": ["credits"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientType\": \"PERSONAL\",\n  \"type\": \"PERSONAL\",\n  \"amount\": 50000.00,\n  \"dueDate\": \"2027-08-16\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"credit_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Credit (EMPRESARIAL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/credits",
+              "host": ["{{base_url}}"],
+              "path": ["credits"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"clientType\": \"EMPRESARIAL\",\n  \"type\": \"EMPRESARIAL\",\n  \"amount\": 200000.00,\n  \"dueDate\": \"2027-08-16\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"credit_id\") || pm.environment.get(\"credit_id\") === \"\") {",
+                  "  pm.environment.set(\"credit_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Credits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credits",
+              "host": ["{{base_url}}"],
+              "path": ["credits"]
+            }
+          }
+        },
+        {
+          "name": "List Credits By Client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credits?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["credits"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Credit By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credits/{{credit_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["credits", "{{credit_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Credit",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/credits/{{credit_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["credits", "{{credit_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PERSONAL\",\n  \"amount\": 60000.00,\n  \"dueDate\": \"2027-12-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pay Credit (update balance)",
+          "description": "Reduces the credit's remaining balance. If it reaches 0, state becomes PAID.",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/credits/{{credit_id}}/balance",
+              "host": ["{{base_url}}"],
+              "path": ["credits", "{{credit_id}}", "balance"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Credit",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credits/{{credit_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["credits", "{{credit_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Credit Cards",
+      "description": "CRUD + consume/pay operations for credit cards (bnk-creditcard-service :8084).",
+      "item": [
+        {
+          "name": "Create Credit Card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/creditcards",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"type\": \"PERSONAL\",\n  \"limit\": 10000.00\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"creditcard_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Credit Cards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/creditcards",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards"]
+            }
+          }
+        },
+        {
+          "name": "List Credit Cards By Client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/creditcards?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Credit Card By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/creditcards/{{creditcard_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards", "{{creditcard_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Credit Card",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/creditcards/{{creditcard_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards", "{{creditcard_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"type\": \"PERSONAL\",\n  \"limit\": 15000.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Consume With Credit Card",
+          "description": "Registers a consumption. Validates used + amount <= limit (400 if exceeds).",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/creditcards/{{creditcard_id}}/consume",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards", "{{creditcard_id}}", "consume"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500.00,\n  \"description\": \"Supermarket purchase\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pay Credit Card",
+          "description": "Reduces the used amount. If amount > used, clips to 0.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/creditcards/{{creditcard_id}}/pay",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards", "{{creditcard_id}}", "pay"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Credit Card",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/creditcards/{{creditcard_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creditcards", "{{creditcard_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "description": "Transaction registration (deposit, withdraw, payment, consume), transfers, and credit payment for third parties (bnk-transaction-service :8085).",
+      "item": [
+        {
+          "name": "Register Deposit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DEPOSIT\",\n  \"accountId\": \"{{account_id}}\",\n  \"clientId\": \"{{client_id}}\",\n  \"amount\": 1000.00,\n  \"description\": \"Salary deposit\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"transaction_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Withdraw",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"WITHDRAW\",\n  \"accountId\": \"{{account_id}}\",\n  \"clientId\": \"{{client_id}}\",\n  \"amount\": 200.00,\n  \"description\": \"ATM withdrawal\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (!pm.environment.get(\"transaction_id\") || pm.environment.get(\"transaction_id\") === \"\") {",
+                  "  pm.environment.set(\"transaction_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Credit Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PAYMENT\",\n  \"clientId\": \"{{client_id}}\",\n  \"amount\": 1000.00,\n  \"creditId\": \"{{credit_id}}\",\n  \"description\": \"Monthly credit payment\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Credit Card Consume",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CONSUME\",\n  \"clientId\": \"{{client_id}}\",\n  \"amount\": 300.00,\n  \"creditCardId\": \"{{creditcard_id}}\",\n  \"description\": \"Restaurant\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Transfer Between Accounts",
+          "description": "Transfers between two bank accounts. Creates TRANSFER_OUT and TRANSFER_IN movements.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions/transfer",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "transfer"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": \"{{account_id}}\",\n  \"toAccountId\": \"{{account_id}}\",\n  \"amount\": 500.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Pay Third-Party Credit",
+          "description": "Debits from payer's account and credits the target credit (can be another client's).",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions/credit-payment",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "credit-payment"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{account_id}}\",\n  \"clientId\": \"{{client_id}}\",\n  \"creditId\": \"{{credit_id}}\",\n  \"amount\": 2000.00\n}"
+            }
+          }
+        },
+        {
+          "name": "List Transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"]
+            }
+          }
+        },
+        {
+          "name": "List Transactions By Account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions?accountId={{account_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "{{account_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Transactions By Client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Transactions (filtered by date range)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions?from=2026-01-01T00:00:00&to=2026-12-31T23:59:59&sort=date,desc&size=50",
+              "host": ["{{base_url}}"],
+              "path": ["transactions"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01T00:00:00"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31T23:59:59"
+                },
+                {
+                  "key": "sort",
+                  "value": "date,desc"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Transaction By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions/{{transaction_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "{{transaction_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Transaction",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions/{{transaction_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "{{transaction_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DEPOSIT\",\n  \"accountId\": \"{{account_id}}\",\n  \"clientId\": \"{{client_id}}\",\n  \"amount\": 1200.00,\n  \"description\": \"Corrected salary deposit\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Transaction",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions/{{transaction_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "{{transaction_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "Read-only CQRS queries (bnk-report-service :8086). Client balances, product movements, and aggregated reports.",
+      "item": [
+        {
+          "name": "Client Balances",
+          "description": "Aggregates balances from accounts, credits, and credit cards for a client.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{client_id}}/balances",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "{{client_id}}", "balances"]
+            }
+          }
+        },
+        {
+          "name": "Product Movements",
+          "description": "Returns summarized movements for a specific product of a client.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{client_id}}/movements?productId={{account_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "{{client_id}}", "movements"],
+              "query": [
+                {
+                  "key": "productId",
+                  "value": "{{account_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Report By Product And Date Range",
+          "description": "Aggregated report for a product within a date interval (daily totals by type).",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports?productId={{account_id}}&from=2026-01-01&to=2026-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["reports"],
+              "query": [
+                {
+                  "key": "productId",
+                  "value": "{{account_id}}"
+                },
+                {
+                  "key": "from",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Last 10 Card Movements",
+          "description": "Returns the last 10 movements for a debit or credit card.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{client_id}}/last-movements?cardId={{creditcard_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "{{client_id}}", "last-movements"],
+              "query": [
+                {
+                  "key": "cardId",
+                  "value": "{{creditcard_id}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

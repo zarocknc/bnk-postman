@@ -1,0 +1,490 @@
+{
+  "info": {
+    "_postman_id": "bnk-partiii-collection-001",
+    "name": "BNK Part III",
+    "description": "Postman collection for BNK microservices — Part III. Includes Auth (JWT), DebitCards, Yanki wallets, and Credit Rules (overdue detection, third-party credit payment). All requests go through the API Gateway ({{base_url}}). Auth token auto-captured on login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "JWT authentication — register, login (captures token), refresh, and validate (bnk-auth-service :9001).",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"email\": \"testuser@example.com\",\n  \"password\": \"Test1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (captures JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"testuser\",\n  \"password\": \"Test1234\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"jwt_token\", res.accessToken);",
+                  "pm.environment.set(\"refresh_token\", res.refreshToken);",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"accessToken is present\", () => {",
+                  "  pm.expect(res.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"tokenType is Bearer\", () => {",
+                  "  pm.expect(res.tokenType).to.eql('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) {",
+                  "  pm.environment.set(\"jwt_token\", res.accessToken);",
+                  "}",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/validate",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "validate"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has subject\", () => {",
+                  "  pm.expect(res.subject).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Debit Cards",
+      "description": "Debit card issuance and movements (bnk-debitcard-service :8087). Linked to bank accounts via Kafka read-model.",
+      "item": [
+        {
+          "name": "Create Debit Card",
+          "description": "Issues a debit card linked to a bank account. Validates account existence in read-model.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/debit-cards",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{client_id}}\",\n  \"linkedAccountId\": \"{{account_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"debitcard_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Debit Card By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debit-cards/{{debitcard_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards", "{{debitcard_id}}"]
+            }
+          }
+        },
+        {
+          "name": "List Debit Cards By Client",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debit-cards?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add DEBIT Movement",
+          "description": "Registers a debit (charge) on the card. Validates active card and amount > 0.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/debit-cards/{{debitcard_id}}/movements",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards", "{{debitcard_id}}", "movements"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100.00,\n  \"type\": \"DEBIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add CREDIT Movement",
+          "description": "Registers a credit (deposit) on the card.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/debit-cards/{{debitcard_id}}/movements",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards", "{{debitcard_id}}", "movements"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50.00,\n  \"type\": \"CREDIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Debit Card Movements",
+          "description": "Returns the last 10 movements for a debit card (most recent first).",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/debit-cards/{{debitcard_id}}/movements",
+              "host": ["{{base_url}}"],
+              "path": ["debit-cards", "{{debitcard_id}}", "movements"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Yanki",
+      "description": "Yanki digital wallet — enrollment, debit card linking, and transfers (bnk-yanki-service :8088). Communication with debit-card-service via Kafka.",
+      "item": [
+        {
+          "name": "Enroll Wallet",
+          "description": "Registers a new Yanki wallet. No bank client required. Validates unique phone/IMEI/email.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/yanki/enroll",
+              "host": ["{{base_url}}"],
+              "path": ["yanki", "enroll"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"12345678\",\n  \"phoneNumber\": \"+51999999999\",\n  \"imei\": \"IMEI123456789\",\n  \"email\": \"yanki.user@example.com\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.environment.set(\"yanki_wallet_id\", res.id);",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Link Debit Card to Wallet",
+          "description": "Links a debit card to an existing wallet. Validates card in read-model.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/yanki/wallets/{{yanki_wallet_id}}/link-debit-card",
+              "host": ["{{base_url}}"],
+              "path": ["yanki", "wallets", "{{yanki_wallet_id}}", "link-debit-card"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debitCardId\": \"{{debitcard_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Transfer Between Wallets",
+          "description": "Transfers funds between two Yanki wallets by phone number. Validates active wallets and balance.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/yanki/transfer",
+              "host": ["{{base_url}}"],
+              "path": ["yanki", "transfer"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromPhone\": \"+51999999999\",\n  \"toPhone\": \"+51988888888\",\n  \"amount\": 50.00\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Wallet By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/yanki/wallets/{{yanki_wallet_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["yanki", "wallets", "{{yanki_wallet_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Wallet By Phone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/yanki/wallets?phoneNumber=%2B51999999999",
+              "host": ["{{base_url}}"],
+              "path": ["yanki", "wallets"],
+              "query": [
+                {
+                  "key": "phoneNumber",
+                  "value": "+51999999999"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Credit Rules",
+      "description": "Overdue detection and third-party credit payment (bnk-credit-service :8083 + bnk-transaction-service :8085).",
+      "item": [
+        {
+          "name": "Check Overdue Credits",
+          "description": "Manually triggers the overdue detection job. Marks ACTIVE credits with dueDate < today and remaining > 0 as OVERDUE. Publishes bnk.credit.overdue event.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/credits/check-overdue",
+              "host": ["{{base_url}}"],
+              "path": ["credits", "check-overdue"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "if (Array.isArray(res)) {",
+                  "  pm.test(\"Returns array of overdue credits\", () => {",
+                  "    pm.expect(res).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay Third-Party Credit",
+          "description": "Debits from payer's account and credits a third-party credit. Creates a PAYMENT transaction.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transactions/credit-payment",
+              "host": ["{{base_url}}"],
+              "path": ["transactions", "credit-payment"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{account_id}}\",\n  \"clientId\": \"{{client_id}}\",\n  \"creditId\": \"{{credit_id}}\",\n  \"amount\": 3000.00\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) {",
+                  "  pm.environment.set(\"transaction_id\", res.id);",
+                  "}",
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
